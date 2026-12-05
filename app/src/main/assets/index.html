@@ -412,21 +412,21 @@ function hud(){$('coins').textContent='Coins '+save.coins;document.querySelector
 function progress(){const n=remaining(S);$('left').textContent=n+(n===1?' block':' blocks')+(LV.mv?' · '+Math.max(0,moves)+' moves':'');$('left').className=LV.mv&&moves<=3?'warn':'';$('prog').style.width=100*(1-n/total)+'%';dirty=true}
 const TIPS={1:'Drag each block out through the gate of its color.',2:'A block must fit through the gate completely.',3:'Move blocks aside to open a path.',6:'Arrow blocks only slide the way the arrow points.',10:'Frozen blocks thaw after you clear the number shown.',11:'Moves are limited from here. One drag is one move.',15:'Two-color blocks leave twice: outer color first.',20:'Slide out the key block to open the padlock.'};
 
-function load(n){parts=[];streak=0;num=n;LV=LEVELS[n-1];document.querySelector('.dock').classList.toggle('off',!!LV.boss);setTheme(worldOf(n));S=makeState(LV);total=S.pieces.length;time=LV.t;moves=LV.mv||0;freeze=0;started=false;mode='play';history=[];drag=null;armed=null;fx=[];bits=[];combo=0;
+function load(n){adUsed=false;parts=[];streak=0;num=n;LV=LEVELS[n-1];document.querySelector('.dock').classList.toggle('off',!!LV.boss);setTheme(worldOf(n));S=makeState(LV);total=S.pieces.length;time=LV.t;moves=LV.mv||0;freeze=0;started=false;mode='play';history=[];drag=null;armed=null;fx=[];bits=[];combo=0;
  $('diff').textContent='Level '+n+(LV.boss?' · Final puzzle':LV.hard===2?' · Super hard':LV.hard?' · Hard':'');
  say(LV.boss?`Three rooms unlock in order. Only one ${LV.mv}-move solution.`:TIPS[n]||'');hud();progress();layout();shown='';clockHud()}
 function clockHud(){const t=fmt(time)+(freeze>0)+(time<=15);if(t===shown)return;shown=t;$('time').textContent=fmt(time);$('clock').className='clock'+(freeze>0?' ice':time<=15?' low':'')}
 
 /* sheets */
-function sheet(html,acts){paused=true;if(drag)release();$('sheet').innerHTML=html;$('veil').hidden=false;
+function sheet(html,acts){nativeAd(false);paused=true;if(drag)release();$('sheet').innerHTML=html;$('veil').hidden=false;
  $('sheet').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>acts[b.dataset.a](b));}
-function close(){$('veil').hidden=true;paused=false;last=0;screen=''}
+function close(){nativeAd(false);$('veil').hidden=true;paused=false;last=0;screen=''}
 let screen='';
 function start(n){load(n);const w=worldOf(n);if(save.seen[w]){close();return}
  save.seen[w]=1;persist();sfx.win();sheet(`<p>World ${w+1} of 5</p><h2>${WORLDS[w].name}</h2><p>A new set of 100 levels begins.</p><button class="big" data-a="go">Start level ${n}</button>`,{go:close});screen='sub'}
 function home(msg){endLeave=null;const n=Math.min(save.unlocked,LEVELS.length),done=Object.keys(save.stars).length;setTheme(worldOf(n));drawBoard();sprites.clear();
- sheet(`<div class="logo">${[0,2,3,1].map((c,i)=>`<i style="background:linear-gradient(145deg,#fff9 0 30%,#fff0 31%),${COL[c][0]};box-shadow:0 5px 0 ${COL[c][1]};animation-delay:${i*.18}s"></i>`).join('')}</div><h1>Gate Glide</h1><p>${WORLDS[worldOf(n)].name} · ${done} of ${LEVELS.length} levels cleared</p><button class="big" data-a="play">Play level ${n}</button><div class="row"><button class="alt" data-a="levels">All levels</button><button class="alt" data-a="set">Settings</button></div>${adFree()?'':`<button class="alt" data-a="noads">${buyLabel()}</button>`}${typeof msg==='string'&&msg?`<p role="status">${msg}</p>`:''}`,
- {play(){start(n)},levels(){levels()},set(){settings()},noads:removeAds});screen='home'}
+ sheet(`<div class="logo">${[0,2,3,1].map((c,i)=>`<i style="background:linear-gradient(145deg,#fff9 0 30%,#fff0 31%),${COL[c][0]};box-shadow:0 5px 0 ${COL[c][1]};animation-delay:${i*.18}s"></i>`).join('')}</div><h1>Gate Glide</h1><p>${WORLDS[worldOf(n)].name} · ${done} of ${LEVELS.length} levels cleared</p><button class="big" data-a="play">Play level ${n}</button><div class="row"><button class="alt" data-a="levels">All levels</button><button class="alt" data-a="set">Settings</button></div>${offers('rewarded')?'<button class="alt" data-a="coins">Watch ad: +100 coins</button>':''}${adFree()?'':`<button class="alt" data-a="noads">${buyLabel()}</button>`}${typeof msg==='string'&&msg?`<p role="status">${msg}</p>`:''}`,
+ {play(){start(n)},levels(){levels()},set(){settings()},noads:removeAds,coins:coinsAd});screen='home'}
 function levels(w){if(w===undefined)w=worldOf(Math.min(save.unlocked,LEVELS.length));
  const list=LEVELS.slice(w*100,w*100+100).map((l,i)=>{const n=w*100+i+1;return`<button class="lv${n===save.unlocked?' cur':''}" data-a="go" data-n="${n}" ${n>save.unlocked?'disabled':''}>${n}<small>${'★'.repeat(save.stars[n]||0)}</small></button>`}).join('');
  sheet(`<h2>${WORLDS[w].name}</h2><div class="tabs">${WORLDS.map((x,i)=>`<button data-a="tab" data-w="${i}" aria-pressed="${i===w}" aria-label="${x.name}">${i*100+1}+</button>`).join('')}</div><div class="grid">${list}</div><button class="alt" data-a="back">Back</button>`,{go(b){start(+b.dataset.n)},tab(b){levels(+b.dataset.w)},back(){home()}});screen='sub';
@@ -434,7 +434,7 @@ function levels(w){if(w===undefined)w=worldOf(Math.min(save.unlocked,LEVELS.leng
 function settings(msg){if(app)app.refreshPrivacy();
  sheet(`<h2>Settings</h2><button class="alt" data-a="s">Sound: ${save.sound?'on':'off'}</button><button class="alt" data-a="h">Vibration: ${save.haptic?'on':'off'}</button>${adFree()?'<p>Ads are removed.</p>':`<button class="alt" data-a="noads">${buyLabel()}</button>`}${app?'<button class="alt" data-a="restore">Restore purchase</button>':''}${app&&app.privacyRequired()?'<button class="alt" data-a="priv">Ad privacy choices</button>':''}${app?'':`<button class="alt" data-a="final">Preview level 500</button>${save.previewAdFree?'<button class="alt" data-a="ads">Preview with ads again</button>':''}`}${typeof msg==='string'&&msg?`<p role="status">${msg}</p>`:''}<button class="big" data-a="back">Done</button>`,
  {s(){save.sound=!save.sound;persist();settings();sfx.drop()},h(){save.haptic=!save.haptic;persist();settings();buzz(30)},noads:removeAds,restore(){app.restore()},priv(){app.privacy()},final(){load(500);close()},ads(){save.previewAdFree=false;persist();settings()},back(){home()}});screen='set'}
-function pause(){if(mode!=='play'||paused)return;sheet(`<h2>Paused</h2><p>Level ${num}</p><button class="big" data-a="go">Resume</button><div class="row"><button class="alt" data-a="re">Restart</button><button class="alt" data-a="home">Home</button></div>`,{go:close,re(){load(num);close()},home});screen='pause'}
+function pause(){if(mode!=='play'||paused)return;sheet(`<h2>Paused</h2><p>Level ${num}</p><button class="big" data-a="go">Resume</button><div class="row"><button class="alt" data-a="re">Restart</button><button class="alt" data-a="home">Home</button></div>`,{go:close,re(){load(num);close()},home});screen='pause';nativeAd(true)}
 $('bMenu').onclick=pause;
 /* ads + Remove Ads: handled by the Android app; the web page only shows a labelled stand-in */
 const app=window.Native||null;
@@ -445,20 +445,35 @@ function adBreak(next){if(afterAd)return;if(adFree()){next();return}afterAd=next
  if(app){app.levelComplete();return}
  sheet(`<p>Web preview</p><h2>Ad break</h2><p>In the Android app a Google AdMob full-screen ad shows here.</p><button class="big" data-a="go">Continue</button>`,{go:window.onAdClosed});screen='ad'}
 const buyLabel=()=>{const p=app?app.price():'$5';return'Remove ads'+(p?' · '+p:'')+(app&&app.isSubscription()?' subscription':'')};
+/* opt-in ads: the reward is given only when the ad network says it was earned */
+let pendingReward=null,adUsed=false;
+window.onReward=earned=>{const f=pendingReward;pendingReward=null;if(f)f(!!earned)};
+const offers=kind=>!adFree()&&(app?!!(app[kind+'Ready']&&app[kind+'Ready']()):true);
+function watch(kind,then){if(pendingReward)return;pendingReward=then;
+ if(app){app[kind==='rewarded'?'showRewarded':'showBonus']();return}
+ sheet(`<p>Web preview</p><h2>Reward ad</h2><p>In the Android app a Google AdMob video plays here.</p><button class="big" data-a="yes">Finish ad and get reward</button><button class="alt" data-a="no">Close early</button>`,{yes(){window.onReward(true)},no(){window.onReward(false)}});screen='wait'}
+const nativeAd=v=>{if(app&&app.nativeAd)app.nativeAd(v)};
+function coinsAd(){watch('rewarded',ok=>{if(ok){save.coins+=100;persist();hud();sfx.win()}home(ok?'You got 100 coins.':'No reward. The ad was not finished.')})}
+function bonusOffer(next){sheet(`<p>Level bonus</p><h2>+150 coins</h2><p>Watch a short video ad to collect the bonus.</p><button class="big" data-a="yes">Watch ad</button><button class="alt" data-a="no">No thanks</button>`,
+ {yes(){watch('bonus',ok=>{if(ok){save.coins+=150;persist();hud();sfx.win()}next()})},no:next});screen='bonus';skipBonus=next}
+let skipBonus=null;
 function removeAds(){if(app){app.buy();return}
  sheet(`<p>Web preview</p><h2>Remove ads</h2><p>In the Android app this opens Google Play to buy Remove Ads. Nothing is charged here.</p><button class="big" data-a="sim">Preview the game without ads</button><button class="alt" data-a="back">Back</button>`,{sim(){save.previewAdFree=true;persist();home()},back:home});screen='sub'}
 window.onStore=msg=>{if(screen==='home')home(msg);else if(screen==='set')settings(msg);else if(msg)say(msg)};
 function win(){mode='won';if(num>save.unlocked){sfx.win();sheet(`<h2>Preview solved</h2><p>Progress is not saved for a previewed level.</p><button class="big" data-a="go">Home</button>`,{go(){adBreak(home)}});screen='sub';return}
  const r=time/LV.t,stars=r>.4?3:r>.15?2:1,first=!save.stars[num],gain=first?15+stars*5+LV.hard*15:3;save.coins+=gain;save.stars[num]=Math.max(stars,save.stars[num]||0);save.unlocked=Math.max(save.unlocked,Math.min(num+1,LEVELS.length));persist();hud();progress();sfx.win();setTimeout(()=>{if(mode==='won')confetti()},380);
- const end=num===LEVELS.length;let left=false;const leave=f=>()=>{if(left)return;left=true;adBreak(f)};
+ const end=num===LEVELS.length,five=num%5===0;let left=false;const leave=f=>()=>{if(left)return;left=true;if(five&&offers('bonus'))bonusOffer(f);else adBreak(f)};
  endLeave=leave(home);
  setTimeout(()=>{if(mode!=='won')return;sheet(`<h2>${end?'You solved level 500':'Level cleared'}</h2><div class="stars" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><p>${fmt(time)} to spare. You earned ${gain} coins.</p><button class="big" data-a="next">${end?'Choose a level':'Next level'}</button><div class="row"><button class="alt" data-a="re">Replay</button><button class="alt" data-a="home">Home</button></div>`,{next:leave(()=>{if(end)levels();else start(num+1)}),re:leave(()=>{load(num);close()}),home:leave(home)});screen='end'},1250)}
 let endLeave=null;
-function lose(why){mode='lost';if(drag)release();sfx.lose();const byMoves=why==='moves',cost=byMoves?300:250,can=!LV.boss&&save.coins>=cost;
- sheet(`<h2>${byMoves?'Out of moves':'Time is up'}</h2><p>${remaining(S)} blocks were left.</p><button class="big" data-a="more" ${can?'':'hidden'}>Add ${byMoves?'5 moves':'30 seconds'} (${cost} coins)</button>${byMoves&&history.length?'<button class="alt" data-a="back1">Undo last move</button>':''}<button class="alt" data-a="re">Try again</button><button class="alt" data-a="home">Home</button>`,
- {more(){save.coins-=cost;persist();hud();if(byMoves){moves=5;progress()}else time=30;mode='play';close()},back1(){mode='play';close();$('bUndo').onclick()},re(){load(num);close()},home});screen='end'}
+function lose(why){mode='lost';if(drag)release();sfx.lose();loseSheet(why)}
+function loseSheet(why,note){const byMoves=why==='moves',cost=byMoves?300:250,can=!LV.boss&&save.coins>=cost,free=!LV.boss&&!adUsed&&offers('rewarded'),what=byMoves?'5 moves':'30 seconds';
+ const revive=()=>{if(byMoves){moves=5;progress()}else{time=30;shown='';clockHud()}mode='play';close()};
+ sheet(`<h2>${byMoves?'Out of moves':'Time is up'}</h2><p>${note||remaining(S)+' blocks were left.'}</p>${free?`<button class="big" data-a="ad">Watch ad: +${what}</button>`:''}<button class="${free?'alt':'big'}" data-a="more" ${can?'':'hidden'}>Add ${what} (${cost} coins)</button>${byMoves&&history.length?'<button class="alt" data-a="back1">Undo last move</button>':''}<button class="alt" data-a="re">Try again</button><button class="alt" data-a="home">Home</button>`,
+ {ad(){watch('rewarded',ok=>{if(ok){adUsed=true;revive()}else loseSheet(why,'No reward. The ad was not finished.')})},more(){save.coins-=cost;persist();hud();revive()},back1(){mode='play';close();$('bUndo').onclick()},re(){load(num);close()},home});screen='end'}
 /* Android back button: returns true when the game handled it */
-window.onAndroidBack=()=>{if(screen==='home')return false;if(screen==='ad'){window.onAdClosed();return true}
+window.onAndroidBack=()=>{if(screen==='home')return false;if(screen==='wait'){window.onReward(false);return true}if(screen==='bonus'){skipBonus();return true}
+if(screen==='ad'){window.onAdClosed();return true}
  if(mode==='won'&&endLeave&&screen!=='sub'){endLeave();return true}if(!$('veil').hidden){if(screen==='pause')close();else home()}else pause();return true};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();last=0});
 window.addEventListener('keydown',e=>{if(e.key==='Escape')window.onAndroidBack()});

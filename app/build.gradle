@@ -6,8 +6,25 @@ android {
         applicationId "com.gateglide.game"
         minSdk 24
         targetSdk 36
-        versionCode 4
-        versionName "4.0"
+        versionCode 5
+        versionName "5.0"
+    }
+    signingConfigs {
+        release {
+            // Your own upload key, supplied by the GitHub secrets. Never commit the key file.
+            if (System.getenv("KEYSTORE_FILE")) {
+                storeFile file(System.getenv("KEYSTORE_FILE"))
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias "upload"
+                keyPassword System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            // Without your key, the release build is signed with a temporary test key (fine for trying, not for Play).
+            signingConfig System.getenv("KEYSTORE_FILE") ? signingConfigs.release : signingConfigs.debug
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
